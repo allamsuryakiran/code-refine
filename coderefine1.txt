@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CodeRefine | AI-Powered Code Review & Optimization</title>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        /* --- CSS VARIABLES & RESET --- */
+        :root {
+            --bg-color: #0a0a0c;
+            --surface-color: #16161e;
+            --surface-hover: #1c1c27;
+            --primary: #3b82f6; /* Electric Blue */
+            --secondary: #8b5cf6; /* Purple */
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border: rgba(255, 255, 255, 0.1);
+            --gradient-main: linear-gradient(135deg, var(--primary), var(--secondary));
+            --container-width: 1200px;
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        ul { list-style: none; }
+        a { text-decoration: none; color: inherit; }
+
+        /* --- REUSABLE COMPONENTS --- */
+        .container {
+            max-width: var(--container-width);
+            margin: 0 auto;
+            padding: 0 1.5rem;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.8rem 1.8rem;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            border: none;
+            font-size: 0.95rem;
+        }
+
+        .btn--primary {
+            background: var(--gradient-main);
+            color: white;
+        }
+
+        .btn--primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(59, 130, 246, 0.3);
+        }
+
+        .btn--secondary {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+        }
+
+        .btn--secondary:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: var(--text-muted);
+        }
+
+        .section-tag {
+            display: inline-block;
+            color: var(--primary);
+            font-weight: 700;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 1rem;
+        }
+
+        .section-title {
+            font-size: 2.5rem;
+            font-weight: 800;
+            margin-bottom: 1rem;
+            background: linear-gradient(to right, #fff, #94a3b8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .section-desc {
+            color: var(--text-muted);
+            max-width: 600px;
+            margin-bottom: 3rem;
+        }
+
+        /* --- NAVIGATION --- */
+        .navbar {
+            position: fixed;
+            top: 0;
+            width: 100%;
+            z-index: 1000;
+            background: rgba(10, 10, 12, 0.8);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border);
+            padding: 1rem 0;
+        }
+
+        .nav__content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .nav__logo {
+            font-weight: 800;
+            font-size: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .nav__logo span {
+            color: var(--primary);
+        }
+
+        .nav__links {
+            display: flex;
+            gap: 2rem;
+        }
+
+        .nav__link {
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            transition: var(--transition);
+        }
+
+        .nav__link:hover {
+            color: var(--text-main);
+        }
+
+        /* --- HERO SECTION --- */
+        .hero {
+            padding: 180px 0 100px;
+            position: relative;
+            text-align: center;
+            overflow: hidden;
+        }
+
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: -200px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 600px;
+            height: 600px;
+            background: radial-gradient(circle, rgba(59, 130, 246, 0.15) 0%, transparent 70%);
+            z-index: -1;
+        }
+
+        .hero__title {
+            font-size: 4rem;
+            font-weight: 800;
+            line-height: 1.1;
+            margin-bottom: 1.5rem;
+            letter-spacing: -1px;
+        }
+
+        .hero__title span {
+            background: var(--gradient-main);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .hero__subtitle {
+            font-size: 1.25rem;
+            color: var(--text-muted);
+            max-width: 700px;
+            margin: 0 auto 2.5rem;
+        }
+
+        .hero__actions {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+        }
+
+        /* --- FEATURES --- */
+        .features {
+            padding: 100px 0;
+        }
+
+        .features__grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 2rem;
+        }
+
+        .feature-card {
+            background: var(--surface-color);
+            padding: 2.5rem;
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            transition: var(--transition);
+        }
+
+        .feature-card:hover {
+            border-color: var(--primary);
+            transform: translateY(-5px);
+            background: var(--surface-hover);
+        }
+
+        .feature-card__icon {
+            width: 48px;
+            height: 48px;
+            background: rgba(59, 130, 246, 0.1);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 1.5rem;
+            color: var(--primary);
+        }
+
+        .feature-card__title {
+            font-size: 1.25rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .feature-card__text {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+        }
+
+        /* --- VS CODE INTEGRATION SECTION --- */
+        .vscode {
+            padding: 100px 0;
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .vscode__layout {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4rem;
+            align-items: center;
+        }
+
+        .vscode-mockup {
+            background: #1e1e1e;
+            border-radius: 12px;
+            border: 1px solid #333;
+            box-shadow: 0 30px 60px rgba(0,0,0,0.5);
+            overflow: hidden;
+            height: 400px;
+            display: flex;
+        }
+
+        .vscode-mockup__sidebar {
+            width: 50px;
+            background: #333333;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 1rem 0;
+            gap: 1.5rem;
+        }
+
+        .vscode-mockup__sidebar i {
+            width: 20px;
+            height: 20px;
+            background: #555;
+            border-radius: 2px;
+        }
+
+        .vscode-mockup__editor {
+            flex: 1;
+            padding: 1.5rem;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+        }
+
+        .vscode-mockup__line {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 4px;
+        }
+
+        .vscode-mockup__number { color: #858585; min-width: 20px; }
+        .vscode-mockup__code { color: #d4d4d4; }
+        .vscode-mockup__suggestion {
+            background: rgba(59, 130, 246, 0.1);
+            border-left: 3px solid var(--primary);
+            padding: 8px;
+            margin: 10px 0;
+            color: #9cdcfe;
+            border-radius: 0 4px 4px 0;
+        }
+
+        .install-steps {
+            margin-top: 2rem;
+        }
+
+        .step {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .step__num {
+            width: 28px;
+            height: 28px;
+            background: var(--primary);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.8rem;
+            flex-shrink: 0;
+        }
+
+        .step__text { font-size: 0.95rem; color: var(--text-muted); }
+        .step__text strong { color: var(--text-main); }
+
+        /* --- WORKFLOW --- */
+        .workflow { padding: 100px 0; text-align: center; }
+        .workflow__grid {
+            display: flex;
+            justify-content: space-between;
+            gap: 2rem;
+            margin-top: 4rem;
+            position: relative;
+        }
+
+        .workflow-card {
+            flex: 1;
+            padding: 2rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        .workflow-card__circle {
+            width: 60px;
+            height: 60px;
+            background: var(--surface-color);
+            border: 2px solid var(--border);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1.5rem;
+            font-weight: 800;
+            font-size: 1.25rem;
+            color: var(--primary);
+        }
+
+        /* --- PRICING --- */
+        .pricing { padding: 100px 0; }
+        .pricing__grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+        }
+
+        .price-card {
+            background: var(--surface-color);
+            padding: 3rem 2.5rem;
+            border-radius: 20px;
+            border: 1px solid var(--border);
+            text-align: center;
+            transition: var(--transition);
+        }
+
+        .price-card--featured {
+            border-color: var(--primary);
+            background: linear-gradient(180deg, rgba(59,130,246,0.05) 0%, var(--surface-color) 100%);
+            transform: scale(1.05);
+        }
+
+        .price-card__tier { font-size: 1.5rem; font-weight: 700; margin-bottom: 0.5rem; }
+        .price-card__price { font-size: 2.5rem; font-weight: 800; margin-bottom: 2rem; }
+        .price-card__price span { font-size: 1rem; color: var(--text-muted); }
+        
+        .price-card__features { text-align: left; margin-bottom: 2.5rem; }
+        .price-card__features li {
+            margin-bottom: 0.8rem;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .price-card__features li::before {
+            content: '✓';
+            color: var(--primary);
+            font-weight: bold;
+        }
+
+        /* --- TECH SPECS --- */
+        .tech-specs {
+            padding: 80px 0;
+            background: #0d0d12;
+            border-top: 1px solid var(--border);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .tech__inner {
+            display: flex;
+            gap: 4rem;
+            align-items: center;
+        }
+
+        .tech__content { flex: 1; }
+        .tech__labels {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.8rem;
+            margin-top: 1.5rem;
+        }
+
+        .tech-label {
+            background: rgba(255,255,255,0.05);
+            padding: 0.4rem 1rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            border: 1px solid var(--border);
+        }
+
+        /* --- FOOTER --- */
+        .footer {
+            padding: 80px 0 40px;
+            border-top: 1px solid var(--border);
+        }
+
+        .footer__grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr 1fr;
+            gap: 4rem;
+            margin-bottom: 4rem;
+        }
+
+        .footer__logo { font-weight: 800; font-size: 1.25rem; margin-bottom: 1.5rem; }
+        .footer__text { color: var(--text-muted); font-size: 0.9rem; max-width: 300px; }
+        .footer__title { font-weight: 600; margin-bottom: 1.5rem; font-size: 0.95rem; }
+        .footer__links li { margin-bottom: 0.8rem; }
+        .footer__link { color: var(--text-muted); font-size: 0.9rem; transition: var(--transition); }
+        .footer__link:hover { color: var(--primary); }
+
+        .footer__bottom {
+            padding-top: 2rem;
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            color: var(--text-muted);
+            font-size: 0.8rem;
+        }
+
+        /* --- ANIMATIONS --- */
+        [data-reveal] {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: opacity 0.8s ease, transform 0.8s ease;
+        }
+
+        [data-reveal].active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* --- RESPONSIVE --- */
+        @media (max-width: 992px) {
+            .hero__title { font-size: 3rem; }
+            .vscode__layout { grid-template-columns: 1fr; }
+            .tech__inner { flex-direction: column; text-align: center; }
+            .tech__labels { justify-content: center; }
+            .footer__grid { grid-template-columns: 1fr 1fr; }
+        }
+
+        @media (max-width: 768px) {
+            .nav__links { display: none; }
+            .hero__title { font-size: 2.5rem; }
+            .workflow__grid { flex-direction: column; }
+            .pricing__grid { grid-template-columns: 1fr; }
+            .price-card--featured { transform: scale(1); }
+            .section-title { font-size: 2rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- NAVIGATION -->
+    <nav class="navbar">
+        <div class="container nav__content">
+            <a href="#" class="nav__logo"><span>Code</span>Refine</a>
+            <ul class="nav__links">
+                <li><a href="#features" class="nav__link">Features</a></li>
+                <li><a href="#vscode" class="nav__link">VS Code</a></li>
+                <li><a href="#workflow" class="nav__link">Workflow</a></li>
+                <li><a href="#pricing" class="nav__link">Pricing</a></li>
+                <li><a href="#docs" class="nav__link">Docs</a></li>
+            </ul>
+            <a href="#vscode" class="btn btn--primary" style="padding: 0.6rem 1.2rem; font-size: 0.85rem;">Install Extension</a>
+        </div>
+    </nav>
+
+    <!-- HERO -->
+    <header class="hero">
+        <div class="container">
+            <div data-reveal class="active">
+                <span class="section-tag">Introducing CodeRefine 2.0</span>
+                <h1 class="hero__title">AI that reviews, improves, and <span>accelerates</span> your code</h1>
+                <p class="hero__subtitle">The Generative AI engine that lives in your IDE. Stop hunting bugs and start shipping features with automated code intelligence.</p>
+                <div class="hero__actions">
+                    <button class="btn btn--primary">Try in VS Code</button>
+                    <button class="btn btn--secondary">View Documentation</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- TRUST LOGOS -->
+    <section class="container" style="text-align: center; padding: 40px 0; border-top: 1px solid var(--border);">
+        <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 2rem; text-transform: uppercase; letter-spacing: 1px;">Trusted by engineering teams at</p>
+        <div style="display: flex; justify-content: center; gap: 4rem; opacity: 0.5; flex-wrap: wrap;">
+            <span style="font-weight: 700; font-size: 1.2rem;">STREAMLINE</span>
+            <span style="font-weight: 700; font-size: 1.2rem;">VORTEX.IO</span>
+            <span style="font-weight: 700; font-size: 1.2rem;">NEXUS</span>
+            <span style="font-weight: 700; font-size: 1.2rem;">QUANTUM</span>
+        </div>
+    </section>
+
+    <!-- FEATURES -->
+    <section id="features" class="features">
+        <div class="container">
+            <div data-reveal>
+                <span class="section-tag">Core Features</span>
+                <h2 class="section-title">Built for modern engineers</h2>
+                <p class="section-desc">CodeRefine handles the heavy lifting of code maintenance so you can focus on complex problem-solving.</p>
+            </div>
+
+            <div class="features__grid">
+                <div class="feature-card" data-reveal>
+                    <div class="feature-card__icon">AI</div>
+                    <h3 class="feature-card__title">AI Code Review</h3>
+                    <p class="feature-card__text">Automatic PR comments, style detection, and deep bug analysis before you even hit 'Submit'.</p>
+                </div>
+                <div class="feature-card" data-reveal>
+                    <div class="feature-card__icon">⚡</div>
+                    <h3 class="feature-card__title">Performance Tuning</h3>
+                    <p class="feature-card__text">Our engine suggests faster algorithms and refactors based on time-complexity hints.</p>
+                </div>
+                <div class="feature-card" data-reveal>
+                    <div class="feature-card__icon">🛡️</div>
+                    <h3 class="feature-card__title">Security Guard</h3>
+                    <p class="feature-card__text">Real-time alerts for common vulnerabilities like SQL injection and credential leaks.</p>
+                </div>
+                <div class="feature-card" data-reveal>
+                    <div class="feature-card__icon">📊</div>
+                    <h3 class="feature-card__title">Team Insights</h3>
+                    <p class="feature-card__text">Track code quality trends and coverage metrics across your entire organization.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- VS CODE DEEP INTEGRATION -->
+    <section id="vscode" class="vscode">
+        <div class="container vscode__layout">
+            <div data-reveal>
+                <span class="section-tag">Extension</span>
+                <h2 class="section-title">Deep VS Code Integration</h2>
+                <p class="section-desc">The CodeRefine extension feels like a native part of your editor. Get inline suggestions and a powerful side-panel dashboard.</p>
+                
+                <div class="install-steps">
+                    <div class="step">
+                        <div class="step__num">1</div>
+                        <div class="step__text">Open <strong>Extensions</strong> in VS Code (Ctrl+Shift+X)</div>
+                    </div>
+                    <div class="step">
+                        <div class="step__num">2</div>
+                        <div class="step__text">Search for <strong>'CodeRefine'</strong></div>
+                    </div>
+                    <div class="step">
+                        <div class="step__num">3</div>
+                        <div class="step__text">Click <strong>Install</strong></div>
+                    </div>
+                    <div class="step">
+                        <div class="step__num">4</div>
+                        <div class="step__text">Sign in with <strong>GitHub or GitLab</strong> to start</div>
+                    </div>
+                </div>
+                <button class="btn btn--primary" style="margin-top: 1rem;">Get the Extension</button>
+            </div>
+
+            <div class="vscode-mockup" data-reveal>
+                <div class="vscode-mockup__sidebar">
+                    <i></i><i></i><i></i><i></i>
+                </div>
+                <div class="vscode-mockup__editor">
+                    <div class="vscode-mockup__line"><span class="vscode-mockup__number">1</span><span class="vscode-mockup__code">async function processData(arr) {</span></div>
+                    <div class="vscode-mockup__line"><span class="vscode-mockup__number">2</span><span class="vscode-mockup__code">&nbsp;&nbsp;let result = [];</span></div>
+                    <div class="vscode-mockup__suggestion">
+                        <strong>💡 CodeRefine Suggestion:</strong><br>
+                        Consider using .map() for cleaner readability and better engine optimization.
+                    </div>
+                    <div class="vscode-mockup__line"><span class="vscode-mockup__number">4</span><span class="vscode-mockup__code">&nbsp;&nbsp;for(let i=0; i&lt;arr.length; i++) {</span></div>
+                    <div class="vscode-mockup__line"><span class="vscode-mockup__number">5</span><span class="vscode-mockup__code">&nbsp;&nbsp;&nbsp;&nbsp;result.push(arr[i] * 2);</span></div>
+                    <div class="vscode-mockup__line"><span class="vscode-mockup__number">6</span><span class="vscode-mockup__code">&nbsp;&nbsp;}</span></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- WORKFLOW -->
+    <section id="workflow" class="workflow">
+        <div class="container">
+            <div data-reveal>
+                <span class="section-tag">How it works</span>
+                <h2 class="section-title">A seamless review workflow</h2>
+            </div>
+            
+            <div class="workflow__grid">
+                <div class="workflow-card" data-reveal>
+                    <div class="workflow-card__circle">1</div>
+                    <h4>Connect Repo</h4>
+                    <p class="feature-card__text">Link your GitHub, GitLab, or Bitbucket account in seconds.</p>
+                </div>
+                <div class="workflow-card" data-reveal>
+                    <div class="workflow-card__circle">2</div>
+                    <h4>Run AI Review</h4>
+                    <p class="feature-card__text">Our engine scans every line across multiple languages automatically.</p>
+                </div>
+                <div class="workflow-card" data-reveal>
+                    <div class="workflow-card__circle">3</div>
+                    <h4>Apply Refactors</h4>
+                    <p class="feature-card__text">Review suggestions directly in your PR or VS Code editor.</p>
+                </div>
+                <div class="workflow-card" data-reveal>
+                    <div class="workflow-card__circle">4</div>
+                    <h4>Monitor Score</h4>
+                    <p class="feature-card__text">Watch your Quality Score improve with every commit.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- TESTIMONIALS -->
+    <section class="container" style="padding: 100px 0; border-top: 1px solid var(--border);">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 2rem;">
+            <div data-reveal style="padding: 2rem; background: var(--surface-color); border-radius: 12px; font-style: italic;">
+                "CodeRefine caught a memory leak in our Go microservices that our manual reviews missed for weeks. It's now mandatory for all our PRs."
+                <div style="margin-top: 1.5rem; font-style: normal; color: var(--text-main); font-weight: 600;">— Sarah Chen, Senior Engineer</div>
+            </div>
+            <div data-reveal style="padding: 2rem; background: var(--surface-color); border-radius: 12px; font-style: italic;">
+                "The VS Code integration is buttery smooth. It's like having a principal engineer sitting next to me all day long."
+                <div style="margin-top: 1.5rem; font-style: normal; color: var(--text-main); font-weight: 600;">— James Miller, Tech Lead</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- PRICING -->
+    <section id="pricing" class="pricing">
+        <div class="container">
+            <div data-reveal style="text-align: center; margin-bottom: 4rem;">
+                <span class="section-tag">Simple Pricing</span>
+                <h2 class="section-title">Scale as you grow</h2>
+            </div>
+
+            <div class="pricing__grid">
+                <div class="price-card" data-reveal>
+                    <div class="price-card__tier">Starter</div>
+                    <div class="price-card__price">$0<span>/mo</span></div>
+                    <ul class="price-card__features">
+                        <li>3 Public Repositories</li>
+                        <li>Basic AI Code Review</li>
+                        <li>VS Code Extension</li>
+                        <li>Python & JS Support</li>
+                    </ul>
+                    <button class="btn btn--secondary" style="width: 100%;">Get Started</button>
+                </div>
+                <div class="price-card price-card--featured" data-reveal>
+                    <div class="price-card__tier" style="color: var(--primary);">Professional</div>
+                    <div class="price-card__price">$29<span>/mo</span></div>
+                    <ul class="price-card__features">
+                        <li>Unlimited Private Repos</li>
+                        <li>Performance Optimization</li>
+                        <li>All Languages Supported</li>
+                        <li>Priority AI Processing</li>
+                        <li>Team Quality Dashboard</li>
+                    </ul>
+                    <button class="btn btn--primary" style="width: 100%;">Start Free Trial</button>
+                </div>
+                <div class="price-card" data-reveal>
+                    <div class="price-card__tier">Enterprise</div>
+                    <div class="price-card__price">Custom</div>
+                    <ul class="price-card__features">
+                        <li>SAML / SSO Support</li>
+                        <li>On-Premise Deployment</li>
+                        <li>Custom AI Rulesets</li>
+                        <li>Dedicated Support</li>
+                        <li>Audit Logs</li>
+                    </ul>
+                    <button class="btn btn--secondary" style="width: 100%;">Contact Sales</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- TECH SPECS -->
+    <section class="tech-specs">
+        <div class="container tech__inner">
+            <div class="tech__content" data-reveal>
+                <span class="section-tag">The Technology</span>
+                <h2 class="section-title">How CodeRefine works</h2>
+                <p class="section-desc" style="margin-bottom: 1.5rem;">We combine state-of-the-art Large Language Models (LLMs) with traditional Static Analysis and custom rule engines to ensure accuracy without the "hallucinations" of basic AI tools.</p>
+                <div class="tech__labels">
+                    <span class="tech-label">GPT-4o Integration</span>
+                    <span class="tech-label">Llama 3 Fine-tuned</span>
+                    <span class="tech-label">Static Analysis</span>
+                    <span class="tech-label">Graph-based Logic</span>
+                    <span class="tech-label">Multi-language AST</span>
+                </div>
+            </div>
+            <div style="flex: 1; text-align: right;" data-reveal>
+                <div style="display: inline-flex; flex-direction: column; gap: 0.5rem; text-align: left; background: var(--bg-color); padding: 1.5rem; border-radius: 8px; border: 1px solid var(--border);">
+                    <code style="color: var(--secondary);">[Analyzer] Running security scan...</code>
+                    <code style="color: var(--primary);">[Refine] Found O(N²) complexity on Line 42.</code>
+                    <code style="color: #4ade80;">[Success] Suggested O(log N) fix applied.</code>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA -->
+    <section class="container" style="padding: 120px 0; text-align: center;">
+        <div data-reveal style="background: var(--gradient-main); padding: 4rem 2rem; border-radius: 24px; color: white;">
+            <h2 style="font-size: 2.5rem; font-weight: 800; margin-bottom: 1rem;">Supercharge your code reviews</h2>
+            <p style="opacity: 0.9; margin-bottom: 2.5rem; font-size: 1.1rem;">Join 50,000+ developers writing cleaner, faster, and safer code.</p>
+            <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;">
+                <button class="btn" style="background: white; color: var(--primary);">Install VS Code Extension</button>
+                <button class="btn" style="background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.3); color: white;">Schedule a Demo</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="footer">
+        <div class="container footer__grid">
+            <div>
+                <div class="footer__logo"><span>Code</span>Refine</div>
+                <p class="footer__text">The next generation of code intelligence. Built by developers, for developers.</p>
+            </div>
+            <div>
+                <h4 class="footer__title">Product</h4>
+                <ul class="footer__links">
+                    <li><a href="#" class="footer__link">Features</a></li>
+                    <li><a href="#" class="footer__link">VS Code Extension</a></li>
+                    <li><a href="#" class="footer__link">Pricing</a></li>
+                    <li><a href="#" class="footer__link">Changelog</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4 class="footer__title">Resources</h4>
+                <ul class="footer__links">
+                    <li><a href="#" class="footer__link">Documentation</a></li>
+                    <li><a href="#" class="footer__link">API Reference</a></li>
+                    <li><a href="#" class="footer__link">Security</a></li>
+                    <li><a href="#" class="footer__link">Community</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4 class="footer__title">Company</h4>
+                <ul class="footer__links">
+                    <li><a href="#" class="footer__link">About Us</a></li>
+                    <li><a href="#" class="footer__link">Privacy Policy</a></li>
+                    <li><a href="#" class="footer__link">Terms of Service</a></li>
+                    <li><a href="#" class="footer__link">Contact</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="container footer__bottom">
+            <p>&copy; 2024 CodeRefine AI Engine. All rights reserved.</p>
+            <div style="display: flex; gap: 1.5rem;">
+                <a href="#" class="footer__link">GitHub</a>
+                <a href="#" class="footer__link">Twitter</a>
+                <a href="#" class="footer__link">LinkedIn</a>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // --- SCROLL REVEAL ANIMATION ---
+        const observerOptions = {
+            threshold: 0.1,
+            rootMargin: '0px 0px -50px 0px'
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('active');
+                }
+            });
+        }, observerOptions);
+
+        document.querySelectorAll('[data-reveal]').forEach(el => {
+            observer.observe(el);
+        });
+
+        // --- STICKY NAV BACKGROUND ---
+        window.addEventListener('scroll', () => {
+            const navbar = document.querySelector('.navbar');
+            if (window.scrollY > 50) {
+                navbar.style.padding = '0.6rem 0';
+                navbar.style.boxShadow = '0 10px 30px rgba(0,0,0,0.3)';
+            } else {
+                navbar.style.padding = '1rem 0';
+                navbar.style.boxShadow = 'none';
+            }
+        });
+    </script>
+</body>
+</html>
